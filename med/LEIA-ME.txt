@@ -1,0 +1,20 @@
+TRILHA ENAMED — questões oficiais com nota TRI
+Criado por Niedson Emanoel. Este projeto e o visualizador de dados vêm de partes do ENEMASTER.
+
+Como abrir
+1. Descompacte a pasta inteira (index.html, app.js, data.js e a pasta img precisam ficar juntos).
+2. Dê dois cliques em index.html. Funciona no Chrome, Edge e Firefox, sem internet.
+
+Onde ficam suas respostas
+No banco do próprio navegador (IndexedDB), só neste computador e neste navegador.
+Use "Dados e backup > Exportar" de vez em quando: limpar os dados do navegador apaga o histórico.
+Se mover a pasta de lugar, o navegador trata como outro site: exporte antes e importe depois.
+
+Conteúdo
+- 300 questões: Enamed 2025 (caderno 1), Enamed 2026 (caderno 1) e reaplicação de 2026 (caderno 1),
+  com gabarito definitivo, posição equivalente no caderno 2, recorte do caderno original e figuras.
+- Parâmetros TRI oficiais (b, bisserial, infit, outfit) dos microdados do INEP.
+- Estatísticas de cada item: acerto nacional, top 10%, top 1%, metade com notas mais baixas e alternativas marcadas.
+- Correção comentada das 300 questões: aparece depois de confirmar a resposta e na revisão do simulado.
+- Nível da questão na escala da nota (17,544 x b + 67,018): a nota em que a chance de acertar é de 50%.
+- Nota pela metodologia da Nota Técnica INEP nº 42/2025: Rasch + EAP, nota = 17,544 x theta + 67,018.
