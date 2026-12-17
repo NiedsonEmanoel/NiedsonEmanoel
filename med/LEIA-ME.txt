@@ -2,8 +2,30 @@ TRILHA ENAMED — questões oficiais com nota TRI
 Criado por Niedson Emanoel. Este projeto e o visualizador de dados vêm de partes do ENEMASTER.
 
 Como abrir
-1. Descompacte a pasta inteira (index.html, app.js, data.js e a pasta img precisam ficar juntos).
-2. Dê dois cliques em index.html. Funciona no Chrome, Edge e Firefox, sem internet.
+1. Descompacte a pasta inteira (todos os .js, o index.html e a pasta img precisam ficar juntos).
+2. No site: envie a pasta inteira para niedsonemanoel.com.br/med (substituindo a versão anterior).
+3. No computador: dê dois cliques em index.html. Funciona sem internet, mas o login fica desligado.
+
+Telas principais
+- Hoje (piloto automático): um botão "Começar" com as questões do dia. O app escolhe revisões vencidas e
+  questões novas sozinho. Primeiro dia = nivelamento de 20 questões. Meta cumprida = "Volte amanhã".
+- Calendário: questões planejadas por dia (revisões agendadas pelo FSRS + novas), dias feitos, folgas e a data da prova.
+- Nota de corte: corte do último aprovado em cada programa do Enare 2025/2026 (1.080 programas), por especialidade,
+  estado, cidade e modalidade (ampla, PNP, PCD), com a lista de espera e a sua chance. O programa escolhido vira a sua meta.
+- Estatísticas (Desempenho, Seus temas, Os 10% melhores) ficam num grupo separado no menu.
+- Tema claro, escuro ou automático e modo daltônico.
+
+Conta e sincronização (Firebase, projeto eneimed)
+O app só abre com conta. Quem não está logado vê a tela inicial, com "Criar conta" e "Entrar" (Google ou e-mail/senha).
+Ao sair da conta, a tela inicial volta.
+Já configurado em 17/12/2026:
+- firebase-config.js tem a configuração do app web "Trilha Enamed".
+- Login por Google e por e-mail/senha ativados.
+- Domínios autorizados: niedsonemanoel.com.br e www.niedsonemanoel.com.br (além de localhost).
+- Firestore criado em southamerica-east1 (São Paulo), com as regras de firestore.rules publicadas:
+  cada usuário só lê e grava users/{seu uid}.
+Se mudar de domínio, adicione o novo em Authentication > Configurações > Domínios autorizados.
+Sem configuração, o app funciona só com o armazenamento do navegador.
 
 Onde ficam suas respostas
 No banco do próprio navegador (IndexedDB), só neste computador e neste navegador.
@@ -11,6 +33,9 @@ Use "Dados e backup > Exportar" de vez em quando: limpar os dados do navegador a
 Se mover a pasta de lugar, o navegador trata como outro site: exporte antes e importe depois.
 
 Conteúdo
+- 800 questões do Revalida (2021 a 2025/1, provas objetivas) com gabarito definitivo, só no banco e no piloto
+  depois que as do Enamed acabam. Não entram na nota TRI. A área foi estimada automaticamente pelo texto.
+  O Revalida 2025/2 e o de 2026 usaram a própria prova do Enamed, que já está no banco.
 - 300 questões: Enamed 2025 (caderno 1), Enamed 2026 (caderno 1) e reaplicação de 2026 (caderno 1),
   com gabarito definitivo, posição equivalente no caderno 2, recorte do caderno original e figuras.
 - Parâmetros TRI oficiais (b, bisserial, infit, outfit) dos microdados do INEP.

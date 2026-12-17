@@ -3,13 +3,18 @@
 'use strict';
 const D = window.ENAMED;
 const M = D.MODEL;
-const ITEMS = D.ITEMS;
+const RV = window.REVALIDA || { EDS: [], ITEMS: [] };
+const ITEMS = D.ITEMS.concat(RV.ITEMS); // Revalida entra no banco, mas não na TRI (sem parâmetro b)
+const N_EN = D.ITEMS.length;
 const BYID = Object.fromEntries(ITEMS.map((it, i) => [it.id, Object.assign(it, { idx: i })]));
 const AREAS = D.AREAS;
 const TEMAS = D.TEMAS;
 const ED_NAME = { e25: 'Enamed 2025', e26: 'Enamed 2026', r26: 'Enamed 2026 (reaplicação)' };
+for (const e of RV.EDS) ED_NAME[e.ed] = e.name;
 const AREA_SH = { 1: 'CM', 2: 'Ped', 3: 'Cir', 4: 'GO', 5: 'MFC', 6: 'SC', 7: 'SM' };
 const ED_SHORT = { e25: '2025', e26: '2026', r26: '2026-R' };
+for (const e of RV.EDS) ED_SHORT[e.ed] = 'Rev ' + e.short;
+const ED_ORDER = ['e25', 'e26', 'r26', ...RV.EDS.map(e => e.ed)];
 const DAY = 864e5;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -167,7 +172,7 @@ function rebuild() {
     const retention = mastery == null ? null : mastery * Rbar;
     const top10 = avg(scored.map(i => i.p_top10)), all = avg(scored.map(i => i.p_all));
     const confidence = 1 - Math.exp(-nEff / 4);
-    const weight = its.length / ITEMS.length;
+    const weight = its.filter(i => !i.rv).length / N_EN; // peso do tema na prova: só Enamed
     const seen = its.filter(i => st[i.id]).length;
     temas[code] = { code, name, items: its, n: its.length, scoredN: scored.length, seen, att, correct, nObs: n, th: tp.th, mastery, retention, Rbar,
       top10, all, confidence, weight, recentC, recentN, trapN,
@@ -210,7 +215,7 @@ function reasonsFor(t) {
   if (t.mastery != null && t.mastery - t.retention >= 0.12) R.push({ k: 'warn', ic: '↓', t: 'Hora de revisar', d: `Você chegou a ${pct(t.mastery)} de domínio, mas o tempo sem revisão derrubou a retenção para ${pct(t.retention)}.` });
   if (t.recentN >= 5 && t.recentC / t.recentN < 0.6) R.push({ k: 'bad', ic: '!', t: 'Erros seguidos', d: `Você acertou ${t.recentC} das últimas ${t.recentN} questões do tema.` });
   if (t.mastery != null && t.mastery >= 0.3 && t.mastery <= 0.7) R.push({ k: 'acc', ic: '◎', t: 'Melhor custo-benefício', d: `Você já tem base (${pct(t.mastery)}) e ainda há muito a subir. É onde uma hora de estudo vira mais pontos.` });
-  if (t.weight >= 0.035) R.push({ k: 'acc', ic: '%', t: 'Cai muito na prova', d: `${t.n} das ${ITEMS.length} questões das três provas são deste tema (${pct(t.weight, 1)}).` });
+  if (t.weight >= 0.035) R.push({ k: 'acc', ic: '%', t: 'Cai muito na prova', d: `${t.items.filter(i => !i.rv).length} das ${N_EN} questões das três provas do Enamed são deste tema (${pct(t.weight, 1)}).` });
   if (t.trapN >= 2) R.push({ k: 'warn', ic: '⚑', t: 'Pegadinha recorrente', d: `Em ${t.trapN} questões deste tema você marcou a alternativa errada mais marcada no Brasil.` });
   const key = t.items.filter(i => isKey(i) && MODEL.st[i.id] && !MODEL.st[i.id].lastCorrect).length;
   if (key) R.push({ k: 'bad', ic: '★', t: 'Questões essenciais erradas', d: `${key} questão(ões) deste tema que 90% ou mais do top 10% acerta estão erradas no seu histórico.` });
@@ -242,7 +247,7 @@ function buildQueue(pool, n, cap = true) {
   const revs = ranked.filter(([i]) => MODEL.st[i.id]).map(([i]) => i), news = ranked.filter(([i]) => !MODEL.st[i.id]).map(([i]) => i);
   const nRev = Math.min(revs.length, news.length ? Math.ceil(n * REV_MAX) : n);
   const lim = cap ? Math.max(2, Math.ceil(n * 0.25)) : Infinity, per = {}, out = [], rest = [];
-  for (const i of news) { if (out.length >= n - nRev) break; if ((per[i.tcode] || 0) < lim) { out.push(i.id); per[i.tcode] = (per[i.tcode] || 0) + 1; } else rest.push(i.id); }
+  for (const i of news) { if (out.length >= n - nRev) break; const g = i.tcode || 'area' + i.area; if ((per[g] || 0) < lim) { out.push(i.id); per[g] = (per[g] || 0) + 1; } else rest.push(i.id); }
   for (const id of rest) { if (out.length >= n - nRev) break; out.push(id); }
   const rv = revs.slice(0, n - out.length).map(i => i.id);
   return interleave([rv, out]).slice(0, n);
@@ -329,7 +334,7 @@ function groupedBars(el, rows, series) {
 
 /* ---------------- Roteamento ---------------- */
 const VIEWS = {};
-let CUR = 'painel';
+let CUR = 'hoje';
 function go(v, arg) {
   const run = () => { CUR = v; document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('on', b.dataset.go === v)); hideTip(); hlbar.style.display = 'none'; window.scrollTo(0, 0); VIEWS[v](arg); moveNavInd(); };
   transitionView(run);
@@ -441,7 +446,7 @@ VIEWS.painel = () => {
   const best = topTemas(1)[0];
   const answered = Object.keys(m.st).length;
   V().innerHTML = `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-  <h1>Início</h1>
+  <h1>Desempenho</h1>
   <p class="sub">Sua nota estimada pela TRI oficial do Enamed, recalculada a cada questão que você responde.</p>
   ${!m.nScored ? `<div class="card" style="margin-bottom:14px"><h2>Comece por aqui</h2><p class="muted small" style="margin:0 0 10px">O banco tem as 300 questões das três aplicações do Enamed (2025, 2026 e reaplicação de 2026). Comece pelo teste de nivelamento: 20 questões das 7 áreas, das mais fáceis às mais difíceis. Com ele o app já calcula sua nota e monta a primeira recomendação.</p><button class="btn primary" id="diag">Fazer teste de nivelamento (20 questões)</button> <button class="btn" id="goSim">Ou fazer um simulado completo</button></div>` : ''}
   <div class="grid g4">
@@ -559,7 +564,8 @@ function startDiagnostic() {
 }
 
 /* ---------------- Ferramentas da questão: marca-texto, cortar alternativas, segurança, tamanho da letra ---------------- */
-const HL_COLORS = { y: 'Amarelo', g: 'Verde', p: 'Rosa', b: 'Azul' };
+const HL_STD = { y: 'Amarelo', g: 'Verde', p: 'Rosa', b: 'Azul' }, HL_CVD = { y: 'Amarelo', g: 'Laranja (sublinhado)', p: 'Lilás (pontilhado)', b: 'Azul (duplo)' };
+const hlNames = () => (S.meta && S.meta.cvd ? HL_CVD : HL_STD);
 const CONF = { certeza: 'Tenho certeza', duvida: 'Fiquei em dúvida', chute: 'Chutei' };
 const CONF_SH = { certeza: 'certeza', duvida: 'dúvida', chute: 'chute' };
 const getMark = id => S.marks[id] || { itemId: id };
@@ -600,7 +606,7 @@ function altsHTML(it, o) {
   }).join('');
 }
 function toolsBarHTML(orig) {
-  return `<div class="qtools"><div class="hlpick" role="group" aria-label="Cores do marca-texto" title="${orig ? 'No modo Caderno original, o marca-texto funciona nas alternativas' : 'Selecione um trecho e clique na cor'}">${Object.entries(HL_COLORS).map(([c, n]) => `<button class="sw hl-${c}" data-hlc="${c}" title="${n}" aria-label="Marcar em ${n.toLowerCase()}"></button>`).join('')}<button class="sw er" data-hlc="" title="Apagar destaque" aria-label="Apagar destaque">⌫</button></div><span class="spacer"></span>
+  return `<div class="qtools"><div class="hlpick" role="group" aria-label="Cores do marca-texto" title="${orig ? 'No modo Caderno original, o marca-texto funciona nas alternativas' : 'Selecione um trecho e clique na cor'}">${Object.entries(hlNames()).map(([c, n]) => `<button class="sw hl-${c}" data-hlc="${c}" title="${n}" aria-label="Marcar em ${n.toLowerCase()}"></button>`).join('')}<button class="sw er" data-hlc="" title="Apagar destaque" aria-label="Apagar destaque">⌫</button></div><span class="spacer"></span>
     <button class="btn ghost sm" id="fsMinus" title="Diminuir a letra">A−</button><button class="btn ghost sm" id="fsPlus" title="Aumentar a letra">A+</button>
     <button class="btn ghost sm" id="hlClear" title="Apagar todos os destaques desta questão">Limpar destaques</button></div>`;
 }
@@ -618,7 +624,8 @@ function bindQuestionTools(id, rerender, cutApi, locked) {
 // barra flutuante do marca-texto
 let HLCTX = null;
 const hlbar = document.createElement('div'); hlbar.className = 'hlbar';
-hlbar.innerHTML = Object.entries(HL_COLORS).map(([c, n]) => `<button data-c="${c}" title="${n}" class="sw hl-${c}"></button>`).join('') + `<button data-c="" title="Apagar destaque" class="sw er">⌫</button>`;
+const buildHlbar = () => { hlbar.innerHTML = Object.entries(hlNames()).map(([c, n]) => `<button data-c="${c}" title="${n}" class="sw hl-${c}"></button>`).join('') + `<button data-c="" title="Apagar destaque" class="sw er">⌫</button>`; };
+buildHlbar();
 document.body.appendChild(hlbar);
 function offsetIn(container, node, off) { const rr = document.createRange(); rr.setStart(container, 0); rr.setEnd(node, off); return rr.toString().length; }
 function selContainers(r) { return [...V().querySelectorAll('.hlz')].filter(c => r.intersectsNode(c)); }
@@ -663,7 +670,7 @@ setInterval(() => { const el = $('#qtime'); if (el && CUR === 'pratica' && PQ &&
 /* ---------------- PRÁTICA (responder) ---------------- */
 let PQ = null;
 function openPractice(queue, id) {
-  PQ = { queue, i: Math.max(0, queue.indexOf(id)), sel: null, changes: 0, startedAt: Date.now(), done: false, view: null, conf: 'certeza', cut: [] };
+  PQ = { back: CUR === 'pratica' ? (PQ && PQ.back) || 'hoje' : CUR, queue, i: Math.max(0, queue.indexOf(id)), sel: null, changes: 0, startedAt: Date.now(), done: false, view: null, conf: 'certeza', cut: [] };
   transitionView(() => { CUR = 'pratica'; document.querySelectorAll('.navbtn').forEach(b => b.classList.remove('on')); moveNavInd(); window.scrollTo(0, 0); renderQ(); });
 }
 function renderQ() {
@@ -679,7 +686,7 @@ function renderQ() {
     <div class="pill-toggle"><button data-v="texto" class="${PQ.view === 'texto' ? 'on' : ''}">Texto</button><button data-v="orig" class="${PQ.view === 'orig' ? 'on' : ''}">Caderno original</button></div>
     <button class="btn ghost" id="flag" title="Guardar na lista Marcadas por você">${mark.flag ? '⚑ Marcada para revisar' : '⚐ Marcar para revisar'}</button></div>
   <div class="qwrap"><div class="card" style="padding:18px 26px 22px">
-    <div class="qhead"><span class="chip acc">${ED_NAME[it.ed]}</span><span class="chip">Caderno 1 · Q${it.pos} <span class="faint">(caderno 2 · Q${it.pos2})</span></span><span class="chip">${esc(AREAS[it.area])}</span><span class="chip">${esc(it.tema)}</span>
+    <div class="qhead"><span class="chip acc">${ED_NAME[it.ed]}</span><span class="chip">${it.rv ? `Questão ${it.pos}` : `Caderno 1 · Q${it.pos} <span class="faint">(caderno 2 · Q${it.pos2})</span>`}</span><span class="chip">${esc(AREAS[it.area])}${it.tema_auto ? ' <span class="faint" title="Área estimada automaticamente pelo texto da questão">(área estimada)</span>' : ''}</span>${it.rv ? '' : `<span class="chip">${esc(it.tema)}</span>`}
       ${it.status === 'anulada' ? '<span class="chip bad">Anulada pelo INEP</span>' : it.status === 'desajuste' ? '<span class="chip warn">Não conta para a nota</span>' : ''}${s ? `<span class="chip">${s.n}× respondida</span>` : ''}</div>
     ${toolsBarHTML(PQ.view === 'orig')}
     ${PQ.view === 'orig' ? `<div class="orig">${it.crops.map(c => `<img src="img/${c}" alt="Recorte do caderno original">`).join('')}</div>` : `<div class="stem">${stemHTML(it, mark.hl)}</div>`}
@@ -693,7 +700,7 @@ function renderQ() {
   </div>
   <div class="card panel" id="side"></div></div>
   <div class="card qbar" style="margin-top:14px"><h3 style="margin:0 0 6px">Anotações</h3><textarea id="note" placeholder="Anote o que vale lembrar desta questão">${esc(mark.note || '')}</textarea></div>`;
-  $('#back').onclick = () => go('painel');
+  $('#back').onclick = () => go(VIEWS[PQ.back] ? PQ.back : 'hoje');
   V().querySelectorAll('.pill-toggle:not(.conf) button').forEach(b => b.onclick = () => { PQ.view = b.dataset.v; renderQ(); });
   V().querySelectorAll('#conf button').forEach(b => b.onclick = () => { PQ.conf = b.dataset.c; renderQ(); });
   $('#flag').onclick = async () => { await saveMark(id, { flag: !mark.flag }); toast(mark.flag ? 'Removida da lista de revisão' : 'Marcada para revisar'); renderQ(); };
@@ -731,7 +738,7 @@ function renderSide(it, pBefore) {
       ${it.b != null ? `<div class="kv"><span>Nível da questão</span><span class="nivnum">${nivelTxt(it.b)}</span></div>${nivelBar(it.b)}<div class="row" style="margin:6px 0 4px">${nivelTag(it.b)}</div><div class="kv"><span>Sua chance de acertar</span><span>${pct(pBefore)}</span></div>` : `<div class="small muted">Esta questão não conta para a nota TRI.</div>`}
       <div class="kv"><span>Sua nota agora</span><span>${m.nScored ? fmt(nota(m.theta)) : '—'}</span></div>
       ${s ? `<h3>Seu histórico</h3><div class="small muted">Respondida ${s.n}× · última vez ${s.lastCorrect ? 'certa' : 'errada'}${s.lastConf && s.lastConf !== 'certeza' ? ` (com ${CONF_SH[s.lastConf]})` : ''} · chance de lembrar hoje ${pct(s.R)}</div>` : ''}
-      <h3>Desempenho nacional</h3><div class="small muted">Os números aparecem depois que você confirmar.</div>`;
+      ${it.rv ? `<h3>Revalida</h3><div class="small muted">O INEP não divulga o desempenho por questão do Revalida. O gabarito definitivo aparece depois que você confirmar.</div>` : `<h3>Desempenho nacional</h3><div class="small muted">Os números aparecem depois que você confirmar.</div>`}`;
     return;
   }
   const r = PQ.result;
@@ -748,7 +755,7 @@ function renderSide(it, pBefore) {
     ${r.cutRight ? `<div class="notice" style="margin-top:10px">Você cortou a alternativa certa (${it.gab}).</div>` : ''}
     <h3>Desempenho nacional</h3>
     ${it.p_all != null ? `<div class="kv"><span>Acerto nacional</span><span>${pct(it.p_all)}</span></div><div class="kv"><span>Top 10%</span><span>${pct(it.p_top10)}</span></div><div class="kv"><span>Top 1%</span><span>${pct(it.p_top1)}</span></div><div class="kv"><span>Metade com notas mais baixas</span><span>${pct(it.p_bottom50)}</span></div>
-    <div class="kv"><span>Errada mais marcada no Brasil</span><span>${it.distrator} (${pct(it.dist[it.distrator])})</span></div>` : '<div class="small muted">Sem dados: questão anulada.</div>'}
+    <div class="kv"><span>Errada mais marcada no Brasil</span><span>${it.distrator} (${pct(it.dist[it.distrator])})</span></div>` : `<div class="small muted">${it.rv ? 'O INEP não divulga o desempenho por questão do Revalida. Ela serve para treino e revisão, sem entrar na nota TRI.' : 'Sem dados: questão anulada.'}</div>`}
     ${trap ? `<div class="notice" style="margin-top:10px">Pegadinha: você marcou a alternativa errada mais marcada no Brasil. Releia o que separa ${it.distrator} de ${it.gab}.</div>` : ''}
     ${!r.correct && isKey(it) ? `<div class="notice" style="margin-top:10px;background:var(--bad-soft);color:var(--bad)">Questão essencial: ${pct(it.p_top10)} do top 10% acertou. Ela foi para a lista Questões essenciais.</div>` : ''}
     ${r.correct && it.p_all != null && it.p_all < 0.4 ? `<div class="notice info" style="margin-top:10px">Só ${pct(it.p_all)} dos candidatos acertaram esta. É o tipo de questão que separa as notas altas.</div>` : ''}
@@ -770,7 +777,7 @@ async function confirmAnswer() {
   renderQ();
 }
 function nextQ() {
-  if (PQ.i + 1 >= PQ.queue.length) { go('painel'); return; }
+  if (PQ.i + 1 >= PQ.queue.length) { go(VIEWS[PQ.back] ? PQ.back : 'hoje'); return; }
   transitionView(() => { PQ.i++; PQ.sel = null; PQ.changes = 0; PQ.done = false; PQ.startedAt = Date.now(); PQ.view = null; PQ.conf = 'certeza'; PQ.cut = []; renderQ(); window.scrollTo(0, 0); });
 }
 document.addEventListener('keydown', e => {
@@ -787,9 +794,9 @@ document.addEventListener('keydown', e => {
 /* ---------------- BANCO ---------------- */
 let BF = { ed: '', area: '', tema: '', st: '', q: '', sort: 'cad', dir: 1 };
 VIEWS.banco = () => {
-  V().innerHTML = `<h1>Banco de questões</h1><p class="sub">As 300 questões do Enamed (2025, 2026 e reaplicação de 2026), com gabarito definitivo, parâmetros TRI e estatísticas dos ${(D.FORMS.e25.n + D.FORMS.e26.n + D.FORMS.r26.n).toLocaleString('pt-BR')} participantes.</p>
+  V().innerHTML = `<h1>Banco de questões</h1><p class="sub">As 300 questões do Enamed (2025, 2026 e reaplicação de 2026), com gabarito definitivo, parâmetros TRI e estatísticas dos ${(D.FORMS.e25.n + D.FORMS.e26.n + D.FORMS.r26.n).toLocaleString('pt-BR')} participantes${RV.ITEMS.length ? `, e mais ${RV.ITEMS.length} questões do Revalida (${RV.EDS[0].name.replace('Revalida ', '')} a ${RV.EDS[RV.EDS.length - 1].name.replace('Revalida ', '')}) com gabarito definitivo. As do Revalida não têm TRI oficial e não mudam sua nota; área e tema delas foram estimados automaticamente` : ''}.</p>
   <div class="filters">
-    <select id="fEd"><option value="">Todas as edições</option>${Object.entries(ED_NAME).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+    <select id="fEd"><option value="">Todas as provas</option><option value="EN">Só Enamed</option><option value="RV">Só Revalida</option>${Object.entries(ED_NAME).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <select id="fArea"><option value="">Todas as áreas</option>${Object.entries(AREAS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <select id="fTema"><option value="">Todos os temas</option>${Object.entries(TEMAS).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <select id="fSt"><option value="">Qualquer situação</option><option value="new">Não respondidas</option><option value="wrong">Erradas na última tentativa</option><option value="right">Certas na última tentativa</option><option value="key">Questões essenciais</option><option value="flag">Marcadas para revisar</option><option value="duv">Acertos sem certeza</option><option value="certerr">Erros com certeza</option><option value="hl">Com marca-texto ou anotação</option><option value="anul">Anuladas</option></select>
@@ -803,9 +810,9 @@ VIEWS.banco = () => {
   let rows = [];
   function draw() {
     const q = BF.q.trim().toLowerCase();
-    rows = ITEMS.filter(i => (!BF.ed || i.ed === BF.ed) && (!BF.area || i.area == BF.area) && (!BF.tema || i.tcode === BF.tema) &&
+    rows = ITEMS.filter(i => (!BF.ed || i.ed === BF.ed || (BF.ed === 'EN' && !i.rv) || (BF.ed === 'RV' && i.rv)) && (!BF.area || i.area == BF.area) && (!BF.tema || i.tcode === BF.tema) &&
       (!q || (i.stem.join(' ') + ' ' + Object.values(i.alts).join(' ')).toLowerCase().includes(q)) && stFilter(i));
-    const key = { cad: i => ['e25', 'e26', 'r26'].indexOf(i.ed) * 1000 + i.pos, b: i => i.b ?? 99, fit: i => -(i.b != null ? pr(MODEL.theta, i.b) : -1), top: i => -(i.p_top10 ?? -1), gap: i => -((i.p_top10 ?? 0) - (i.p_all ?? 0)), pri: i => -itemPriority(i) }[BF.sort];
+    const key = { cad: i => ED_ORDER.indexOf(i.ed) * 1000 + i.pos, b: i => i.b ?? 99, fit: i => -(i.b != null ? pr(MODEL.theta, i.b) : -1), top: i => -(i.p_top10 ?? -1), gap: i => -((i.p_top10 ?? 0) - (i.p_all ?? 0)), pri: i => -itemPriority(i) }[BF.sort];
     rows.sort((a, b) => key(a) - key(b));
     $('#cnt').textContent = `${rows.length} questões`;
     $('#tb').innerHTML = rows.map(i => { const s = MODEL.st[i.id]; return `<tr class="click" data-id="${i.id}"><td><b>${ED_SHORT[i.ed]}</b> · Q${i.pos}${i.status !== 'ok' ? ` <span class="chip ${i.status === 'anulada' ? 'bad' : 'warn'}">${i.status}</span>` : ''}${isKey(i) ? ' <span class="chip acc">★</span>' : ''}</td>
@@ -1030,6 +1037,7 @@ VIEWS.metodo = () => {
   <li><b>Bayes</b>: a nota geral e o domínio de cada tema são médias a posteriori (EAP). O domínio do tema usa como ponto de partida a sua nota geral e se afasta dela conforme você responde ao tema. É o mesmo papel do Bayesian Knowledge Tracing, só que aproveitando a dificuldade oficial de cada questão, coisa que o BKT ignora.</li>
   <li><b>Sua nota hoje</b>: nota do θ atual, com faixa provável de 95% pelo erro-padrão. As chances de passar de 60, da sua meta e do corte do top 10% vêm da distribuição normal do θ.</li></ul></div>
   <div class="card" style="margin-top:14px"><h2>Autoria</h2><p>Trilha Enamed foi criado por <b>Niedson Emanoel</b>. Este projeto e o visualizador de dados vêm de partes do <b>ENEMASTER</b>.</p></div>
+  <div class="card" style="margin-top:14px"><h2>Piloto automático e nota de corte</h2><p class="small">A tela Hoje monta as questões do dia com o mesmo motor do resto do app: revisões que o FSRS agendou para hoje (até 35% da sessão) e questões novas escolhidas pelo ganho esperado de nota. As do Enamed vêm primeiro; as do Revalida entram quando as novas do Enamed acabam. A nota de corte vem do resultado final das três oportunidades de escolha do Enare 2025/2026: é a nota final do último aprovado em cada programa e modalidade, dividida por 10 para ficar na escala do Enamed (e por 1,1 a mais se você marcar que tem bônus). A coluna de lista de espera mostra a nota do 1º, 3º, 5º e 10º da reserva. A chance de passar usa sua nota estimada e o erro-padrão dela.</p></div>
   <div class="card" style="margin-top:14px"><h2>Correção comentada</h2><p class="small">Todas as 300 questões têm um comentário que aparece depois que você confirma a resposta (e também na revisão do simulado). Ele parte do gabarito definitivo do INEP e da alternativa errada que mais candidatos marcaram: diz qual é a pista do caso, por que o gabarito está certo e onde está a armadilha. Nas questões anuladas, o texto explica o conteúdo sem apontar resposta. Nas excluídas por desajuste, segue o gabarito oficial e conta por que a questão dividiu os candidatos. As condutas resumem protocolos nacionais em vigor quando o texto foi escrito; antes de usar na prática, confira a versão atual da diretriz.</p></div>
   <div class="card" style="margin-top:14px"><h2>Fontes</h2><ul class="small"><li>Microdados Enamed 2025 e 2026 (INEP), arquivos de participantes e de parâmetros dos itens.</li><li>Cadernos de prova e gabaritos definitivos publicados pelo INEP (2025 caderno 1; 2026 caderno 1 e reaplicação).</li><li>Nota Técnica nº 42/2025/CEI/CGGI/DAES-INEP — metodologia de cálculo das notas do Enamed.</li></ul></div></div>`;
 };
@@ -1037,6 +1045,8 @@ VIEWS.metodo = () => {
 /* ---------------- CONFIG / BACKUP ---------------- */
 VIEWS.config = () => {
   V().innerHTML = `<h1>Configurações</h1><p class="sub">Suas respostas ficam salvas neste navegador, neste computador. Faça backup de vez em quando: limpar os dados do navegador apaga o histórico.</p>
+  <label class="cvdcard"><input type="checkbox" id="cvd" ${S.meta.cvd ? 'checked' : ''}><span><b>Modo daltônico</b><span class="small muted">Troca verde e vermelho por azul (certo) e laranja (errado), põe ✓ e ✗ nas alternativas, listras na resposta errada e símbolos no marca-texto. Os gráficos passam a usar azul, laranja e cinza.</span></span><span class="cvdsw" aria-hidden="true"><i style="background:#1f5fae"></i><i style="background:#c25a00"></i><i style="background:#8f8f88"></i></span></label>
+  <div class="card" style="margin-bottom:12px"><h2>Conta e sincronização</h2><div id="acctCfg"></div></div>
   <div class="grid g2"><div class="card"><h2>Preferências</h2>
     <div class="row" style="margin-bottom:10px"><label>Meta de nota <input type="number" id="goal" min="40" max="100" step="1" value="${S.meta.goal}" style="width:80px"></label></div>
     <div class="row" style="margin-bottom:10px"><label>Comparar com <select id="ref"><option value="e26">Enamed 2026</option><option value="e25">Enamed 2025</option></select></label></div>
@@ -1048,6 +1058,8 @@ VIEWS.config = () => {
   $('#goal').onchange = e => { setMeta('goal', clamp(+e.target.value, 40, 100)); toast('Meta atualizada'); };
   $('#ref').onchange = e => setMeta('ref', e.target.value);
   $('#retry').onchange = async e => { await setMeta('countRetries', e.target.checked); rebuild(); };
+  $('#cvd').onchange = e => setCvd(e.target.checked);
+  if (typeof renderAccount === 'function') renderAccount();
   
   $('#exp').onclick = () => {
     const blob = new Blob([JSON.stringify({ app: 'enamed-tri', v: 1, exportedAt: new Date().toISOString(), events: S.events, marks: Object.values(S.marks), sims: S.sims, meta: S.meta }, null, 1)], { type: 'application/json' });
@@ -1064,14 +1076,33 @@ VIEWS.config = () => {
       await loadAll(); rebuild(); applyTheme(); VIEWS.config(); alert('Backup importado.');
     } catch (err) { alert('Não foi possível importar: ' + err.message); }
   };
-  $('#wipe').onclick = async () => { if (!confirm('Apagar todas as respostas, simulados e marcações deste navegador?')) return; for (const s of ['events', 'marks', 'sims']) await DB.clear(s); await loadAll(); rebuild(); VIEWS.config(); };
+  $('#wipe').onclick = async () => { const cloud = typeof SYNC !== 'undefined' && SYNC.user; if (!confirm(cloud ? 'Apagar todas as respostas, simulados e marcações deste navegador e da sua conta na nuvem? Não dá para desfazer.' : 'Apagar todas as respostas, simulados e marcações deste navegador?')) return; if (cloud) await wipeCloud(); for (const s of ['events', 'marks', 'sims']) await DB.clear(s); await loadAll(); rebuild(); VIEWS.config(); };
 };
-function applyTheme() { document.documentElement.removeAttribute('data-theme'); }
+const DARKQ = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const on = !!S.meta.cvd, root = document.documentElement, th = S.meta.theme || 'light';
+  const dark = th === 'dark' || (th === 'auto' && DARKQ.matches);
+  root.setAttribute('data-theme', dark ? 'dark' : 'light'); root.toggleAttribute('data-cvd', on);
+  const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = dark ? '#131211' : '#f6f5f2';
+  document.querySelectorAll('.themetog [data-th]').forEach(b => { b.classList.toggle('on', b.dataset.th === th); b.setAttribute('aria-pressed', b.dataset.th === th); });
+  const t = document.getElementById('cvdTog'); if (t) { t.textContent = `👁 Modo daltônico: ${on ? 'ligado' : 'desligado'}`; t.setAttribute('aria-pressed', on); }
+  if (typeof buildHlbar === 'function') buildHlbar();
+}
+async function setCvd(on) {
+  await setMeta('cvd', !!on); applyTheme();
+  toast(on ? 'Modo daltônico ligado: azul = certo, laranja = errado, cinza = dúvida' : 'Cores padrão de volta');
+  if (CUR === 'pratica') renderQ(); else if (CUR === 'sim') renderSim(); else if (CUR === 'simres' && SIM) renderSimResult(SIM.sim); else if (VIEWS[CUR]) VIEWS[CUR]();
+}
+document.getElementById('cvdTog').onclick = () => setCvd(!S.meta.cvd);
+function rerenderCurrent() { if (CUR === 'pratica') renderQ(); else if (CUR === 'sim') renderSim(); else if (CUR === 'simres' && SIM) renderSimResult(SIM.sim); else if (VIEWS[CUR]) VIEWS[CUR](); }
+async function setTheme(t) { await setMeta('theme', t); applyTheme(); rerenderCurrent(); }
+document.querySelectorAll('.themetog [data-th]').forEach(b => b.onclick = () => setTheme(b.dataset.th));
+DARKQ.addEventListener('change', () => { if ((S.meta.theme || 'light') === 'auto') { applyTheme(); rerenderCurrent(); } });
 
 /* ---------------- boot ---------------- */
 (async () => {
   try { await DB.open(); await loadAll(); }
   catch (e) { V().innerHTML = `<div class="notice">Este navegador bloqueou o banco local (IndexedDB): ${esc(e.message || e)}. No Firefox em modo privado isso acontece; use uma janela normal.</div>`; return; }
-  applyTheme(); rebuild(); go('painel'); BOOTED = true;
+  applyTheme(); rebuild(); go('hoje'); BOOTED = true;
   let rzT = null, lastW = innerWidth; window.addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) < 40) return; lastW = innerWidth; clearTimeout(rzT); rzT = setTimeout(() => { if (['painel', 'top'].includes(CUR)) VIEWS[CUR](); moveNavInd(); }, 150); });
 })();
