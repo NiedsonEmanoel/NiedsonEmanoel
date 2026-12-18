@@ -1,4 +1,4 @@
-/* Trilha Enamed · piloto automático, calendário e nota de corte (Niedson Emanoel) */
+/* Lister · piloto automático, calendário e nota de corte (Niedson Emanoel) */
 
 /* ---------------- plano de estudo ---------------- */
 const WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -95,7 +95,7 @@ function alvo() {
 }
 function goalCard() {
   const g = alvo(), m = MODEL, bonus = !!S.meta.bonus;
-  if (!g) return `<div class="card"><div class="lab">Sua meta</div><h2 style="margin:4px 0 6px">Qual residência você quer?</h2><p class="muted small" style="margin:0 0 12px">Escolha a especialidade e o lugar. O app mostra a nota do último aprovado no Enare 2025/2026 e mede quanto falta para você.</p><button class="btn primary" data-go2="meta">Escolher especialidade e lugar</button></div>`;
+  if (!g) return `<div class="card"><div class="lab">Sua meta</div><h2 style="margin:4px 0 6px">Qual residência você quer?</h2><p class="muted small" style="margin:0 0 12px">Escolha e veja quanto falta para o corte do Enare.</p><button class="btn primary" data-go2="meta">Escolher especialidade e lugar</button></div>`;
   const need = enamedNeed(g.ca, bonus), you = m.nScored ? nota(m.theta) : null;
   const ch = you == null ? null : 1 - Phi((thetaOfNota(Math.min(need, 100)) - m.theta) / m.se);
   const gap = you == null ? null : need - you;
@@ -115,25 +115,31 @@ VIEWS.hoje = () => {
   const daysLeft = studyDaysUntil(p.exam, p);
   const rec = daysLeft ? Math.max(10, Math.ceil(unseen * 1.35 / daysLeft)) : null;
   let hero;
-  if (first) hero = `<div class="hero-t"><div class="lab">Primeiro dia</div><h2>20 questões para o app conhecer você</h2><p class="muted">Três questões de cada área, das mais fáceis às mais difíceis. Depois disso o piloto automático monta tudo sozinho: é só voltar aqui todo dia e clicar em começar.</p><button class="btn primary big" id="go">Começar agora</button></div>${ringSVG(0)}`;
-  else if (!t.study && !t.done) hero = `<div class="hero-t"><div class="lab">Hoje é folga</div><h2>Descanse. Amanhã tem ${p.perDay} questões.</h2><p class="muted">Se quiser adiantar, dá para fazer uma sessão curta mesmo assim.</p><button class="btn big" id="extra">Fazer 10 questões mesmo assim</button></div>${ringSVG(0)}`;
+  if (first) hero = `<div class="hero-t"><div class="lab">Primeiro dia</div><h2>20 questões para o app conhecer você</h2><p class="muted">Questões de todas as áreas, da mais fácil à mais difícil. Depois, é só voltar todo dia e clicar em começar.</p><button class="btn primary big" id="go">Começar agora</button></div>${ringSVG(0)}`;
+  else if (!t.study && !t.done) hero = `<div class="hero-t"><div class="lab">Hoje é folga</div><h2>Descanse. Amanhã tem ${p.perDay} questões.</h2><p class="muted">Quer adiantar? Faça uma sessão curta.</p><button class="btn big" id="extra">Fazer 10 questões mesmo assim</button></div>${ringSVG(0)}`;
   else if (t.left > 0) hero = `<div class="hero-t"><div class="lab">${t.done ? 'Continue de onde parou' : 'Questões de hoje'}</div><h2>${t.done ? `Faltam ${t.left} de ${t.quota}` : `${t.quota} questões, cerca de ${Math.round(t.quota * 3)} minutos`}</h2>
-      <p class="muted">${nRev ? `${nRev} revisão${nRev > 1 ? 'ões' : ''} que vence${nRev > 1 ? 'm' : ''} hoje e ` : ''}${nNew} questão${nNew === 1 ? '' : 'ões'} nova${nNew === 1 ? '' : 's'}, escolhida${nNew === 1 ? '' : 's'} pelo que mais aumenta sua nota agora.</p>
+      <p class="muted">${nRev ? `${nRev} revis${nRev > 1 ? 'ões' : 'ão'} que vence${nRev > 1 ? 'm' : ''} hoje e ` : ''}${nNew} quest${nNew === 1 ? 'ão' : 'ões'} nova${nNew === 1 ? '' : 's'}, escolhida${nNew === 1 ? '' : 's'} para subir sua nota.</p>
       <button class="btn primary big" id="go">${t.done ? 'Continuar' : 'Começar'}</button></div>${ringSVG(t.done / t.quota)}<div class="ringlab"><b>${t.done}</b><span>de ${t.quota}</span></div>`;
-  else hero = `<div class="hero-t"><div class="lab done">Meta de hoje cumprida</div><h2>Pronto por hoje. Volte amanhã.</h2><p class="muted">Você fez ${t.done} questões hoje. O piloto automático já agendou as revisões para os próximos dias.</p><button class="btn big" id="extra">Fazer mais 10</button></div>${ringSVG(1)}<div class="ringlab"><b>${t.done}</b><span>feitas</span></div>`;
+  else hero = `<div class="hero-t"><div class="lab done">Meta de hoje cumprida</div><h2>Pronto por hoje. Volte amanhã.</h2><p class="muted">${t.done} questões hoje. As revisões já estão agendadas.</p><button class="btn big" id="extra">Fazer mais 10</button></div>${ringSVG(1)}<div class="ringlab"><b>${t.done}</b><span>feitas</span></div>`;
   V().innerHTML = `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <h1>Hoje</h1>
-  <p class="sub">${WD_LONG[now.getDay()].replace(/^./, c => c.toUpperCase())}, ${now.getDate()} de ${MES[now.getMonth()]}. Abra, clique em começar e pronto: o resto o app decide por você.</p>
+  <p class="sub">${WD_LONG[now.getDay()].replace(/^./, c => c.toUpperCase())}, ${now.getDate()} de ${MES[now.getMonth()]}. Clique em começar; o resto o app decide.</p>
   <div class="card hero">${hero}</div>
-  <div class="grid g2" style="margin-top:14px">
+  <div class="grid g2 hgrid" style="margin-top:14px">
     <div class="card"><div class="row"><div class="lab">Esta semana</div><span class="spacer"></span><button class="btn ghost sm" data-go2="calendario">Ver calendário</button></div>${weekStrip(done, p)}
       <div class="row small" style="margin-top:10px;gap:14px"><span>Sequência: <b>${sd} dia${sd === 1 ? '' : 's'}</b></span><span>Meta diária: <b>${p.perDay}</b></span>${m.nScored ? `<span>Sua nota hoje: <b>${fmt(nota(m.theta))}</b></span>` : ''}</div>
       <div class="tiny faint" style="margin-top:6px">${p.exam ? `${daysLeft} dias de estudo até a prova. ${unseen} questões que você ainda não viu${rec && rec > p.perDay ? `: para ver todas a tempo, suba a meta para ${rec} por dia.` : '.'}` : `<a href="#" data-go2="calendario">Informe a data da sua prova</a> para o app calcular o ritmo.`}</div></div>
     ${goalCard()}
   </div>
-  <p class="tiny faint" style="margin-top:14px">Quer escolher por conta própria? Use o <a href="#" data-go2="banco">banco de questões</a>, os <a href="#" data-go2="simulado">simulados</a> ou o <a href="#" data-go2="estudar">estudo livre</a>. As estatísticas detalhadas ficam em <a href="#" data-go2="painel">Desempenho</a>.</p>`;
+  <div class="grid g2 hgrid" style="margin-top:14px">
+    ${evoCard()}
+    ${nextCard(topTemas(1)[0])}
+  </div>
+  <p class="tiny faint" style="margin-top:14px">Prefere escolher? Use o <a href="#" data-go2="banco">banco</a>, os <a href="#" data-go2="simulado">simulados</a> ou o <a href="#" data-go2="estudar">estudo livre</a>. Mais números em <a href="#" data-go2="painel">Desempenho</a>.</p>`;
   const go_ = $('#go'); if (go_) go_.onclick = () => startToday();
   const ex = $('#extra'); if (ex) ex.onclick = () => startToday(10);
+  drawEvo();
+  V().querySelectorAll('[data-tema]').forEach(b => b.onclick = () => studyTema(b.dataset.tema));
   bindGo2();
 };
 function bindGo2(root = V()) { root.querySelectorAll('[data-go2]').forEach(b => b.onclick = e => { e.preventDefault(); go(b.dataset.go2); }); }
@@ -163,7 +169,7 @@ VIEWS.calendario = () => {
   let det;
   if (p.exam === sk) det = `Dia da prova. Boa sorte!`;
   else if (sk < today) det = sn.n ? `Você fez <b>${sn.n}</b> questões${sst ? ` de ${p.perDay} planejadas` : ' (era folga)'} e acertou <b>${pct(sn.ok / sn.n)}</b>.` : sk < startKey() ? 'Antes de você começar a usar o app.' : sst ? `Dia de estudo sem questões feitas.` : 'Folga.';
-  else if (!sst) det = `Folga. ${sr ? `${sr} revisão${sr > 1 ? 'ões vencem' : ' vence'} nesse dia e passa${sr > 1 ? 'm' : ''} para o próximo dia de estudo.` : ''}`;
+  else if (!sst) det = `Folga. ${sr ? `${sr} revis${sr > 1 ? 'ões vencem' : 'ão vence'} nesse dia e passa${sr > 1 ? 'm' : ''} para o próximo dia de estudo.` : ''}`;
   else det = `Planejado: <b>${p.perDay}</b> questões. ${sr ? `${Math.min(sr, p.perDay)} delas são revisões que o algoritmo de repetição espaçada (FSRS) agendou para esse dia; o resto são questões novas.` : 'Nenhuma revisão agendada ainda: são questões novas.'}${sk === today && sn.n ? ` Você já fez ${sn.n}.` : ''}`;
   const daysLeft = studyDaysUntil(p.exam, p), unseen = unseenCount();
   V().innerHTML = `<h1>Calendário</h1><p class="sub">Quantas questões o piloto automático programou para cada dia. As revisões vêm do algoritmo de repetição espaçada; o resto são questões novas.</p>
@@ -256,4 +262,46 @@ async function syncGoal() {
   // a meta de nota do app passa a ser o corte do programa escolhido
   const g = alvo(); if (!g || g.ca == null) return;
   await setMeta('goal', Math.min(100, enamedNeed(g.ca, !!S.meta.bonus)));
+}
+
+/* ---------------- PRIMEIRO ACESSO: que residência você quer? ---------------- */
+function maybeOnboard() {
+  if (!window.CORTES || alvo() || S.meta.onb || document.querySelector('.modal.onb')) return;
+  openOnboard();
+}
+function openOnboard() {
+  const all = CORTES.rows.map(progRow).filter(r => r.ca != null);
+  const ufs = [...new Set(all.map(r => r.uf).filter(Boolean))].sort();
+  const espIdx = [...new Set(all.map(r => r.ei))].sort((x, y) => CORTES.esp[x].localeCompare(CORTES.esp[y], 'pt'));
+  const st = { e: '', uf: '' };
+  const d = document.createElement('div'); d.className = 'modal onb';
+  d.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="ot" style="width:min(500px,100%)">
+    <h2 id="ot">Que residência você quer?</h2>
+    <p class="small muted" style="margin:0 0 6px">A nota de corte do programa que você escolher vira sua meta, e o site mostra quanto falta para chegar nela. Dá para trocar depois em Nota de corte.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <label class="fld" style="flex:2 1 220px">Especialidade <select id="oe"><option value="">Escolha a especialidade</option>${espIdx.map(i => `<option value="${i}">${esc(cap(CORTES.esp[i]))}</option>`).join('')}</select></label>
+      <label class="fld" style="flex:1 1 140px">Estado <select id="ou"><option value="">Todo o Brasil</option>${ufs.map(u => `<option>${u}</option>`).join('')}</select></label>
+    </div>
+    <div id="olist" class="olist"></div>
+    <button class="onlater" id="olater">Ainda não sei, escolho depois</button></div>`;
+  document.body.appendChild(d);
+  const close = () => d.remove();
+  const done = async () => { await setMeta('onb', true); close(); };
+  const list = () => {
+    const box = d.querySelector('#olist');
+    if (st.e === '') { box.innerHTML = ''; return; }
+    const rows = all.filter(r => r.ei === +st.e && (!st.uf || r.uf === st.uf)).sort((x, y) => y.ca - x.ca);
+    box.innerHTML = rows.length ? `<div class="tiny faint" style="margin:2px 0 6px">${rows.length} programa${rows.length === 1 ? '' : 's'} · toque no que você quer</div>` + rows.map(r => `<button class="oprog" data-i="${r.idx}"><span><b>${esc(r.hosp)}</b><span class="tiny faint">${esc(r.cid)}-${r.uf}</span></span><span class="oc"><b>${fmt(enamedNeed(r.ca, false))}</b><span class="tiny faint">corte</span></span></button>`).join('')
+      : '<div class="small muted" style="padding:8px 0">Nenhum programa dessa especialidade nesse estado. Tente outro estado.</div>';
+    box.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
+      const r = progRow(CORTES.rows[+b.dataset.i], +b.dataset.i);
+      await setMeta('alvo', { idx: r.idx, e: r.e, hosp: r.hosp, uf: r.uf });
+      await syncGoal(); await done();
+      MF = null; toast(`Meta definida: ${cap(r.e)} · ${r.hosp}`); rerenderCurrent();
+    });
+  };
+  d.querySelector('#oe').onchange = e => { st.e = e.target.value; list(); };
+  d.querySelector('#ou').onchange = e => { st.uf = e.target.value; list(); };
+  d.querySelector('#olater').onclick = done;
+  d.querySelector('#oe').focus();
 }

@@ -1,5 +1,6 @@
-TRILHA ENAMED — questões oficiais com nota TRI
+LISTER — questões oficiais do Enamed com nota TRI
 Criado por Niedson Emanoel. Este projeto e o visualizador de dados vêm de partes do ENEMASTER.
+Homenagem a Joseph Lister (1827–1912), pioneiro da antissepsia.
 
 Como abrir
 1. Descompacte a pasta inteira (todos os .js, o index.html e a pasta img precisam ficar juntos).
@@ -18,8 +19,11 @@ Telas principais
 Conta e sincronização (Firebase, projeto eneimed)
 O app só abre com conta. Quem não está logado vê a tela inicial, com "Criar conta" e "Entrar" (Google ou e-mail/senha).
 Ao sair da conta, a tela inicial volta.
+Logo depois do cadastro (ou no primeiro acesso de uma conta sem meta), o app pergunta que residência a pessoa quer: especialidade, estado e programa. O corte desse programa vira a meta. "Ainda não sei" pula a pergunta.
+Se outra conta entrar no mesmo navegador, os dados locais da conta anterior são limpos antes da mescla; ficam só na nuvem da conta dona deles.
+Quando a sincronização falha, o status na barra lateral mostra "Erro ao sincronizar · tentar de novo" (clique para repetir) e o motivo aparece em Configurações > Conta e sincronização. Sem internet, o app tenta de novo sozinho.
 Já configurado em 17/12/2026:
-- firebase-config.js tem a configuração do app web "Trilha Enamed".
+- firebase-config.js tem a configuração do app web "Trilha Enamed" (o nome interno no Firebase; na tela o app se chama Lister).
 - Login por Google e por e-mail/senha ativados.
 - Domínios autorizados: niedsonemanoel.com.br e www.niedsonemanoel.com.br (além de localhost).
 - Firestore criado em southamerica-east1 (São Paulo), com as regras de firestore.rules publicadas:

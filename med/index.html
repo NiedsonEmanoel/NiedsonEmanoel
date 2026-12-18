@@ -6,9 +6,10 @@
 <meta name="author" content="Niedson Emanoel">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f6f5f2">
-<meta name="description" content="Trilha Enamed, de Niedson Emanoel: questões oficiais do Enamed com nota TRI e trilha de estudo. Projeto e visualizador de dados derivados de partes do ENEMASTER.">
-<title>Trilha Enamed · questões oficiais com nota TRI</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b15f2c'/%3E%3Cpath d='M7 22 L13 14 L18 18 L25 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="Lister, de Niedson Emanoel: questões oficiais do Enamed com nota TRI e plano de estudo. Com partes do ENEMASTER.">
+<title>Lister · questões do Enamed com nota TRI</title>
+<link rel="icon" type="image/png" href="img/lister-64.png">
+<link rel="apple-touch-icon" href="img/lister-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <style>
@@ -355,6 +356,12 @@ tr.click:hover td{background:#fbf8f4}
 @media (max-width:1180px){main{padding:24px 24px 72px}.qwrap{grid-template-columns:minmax(0,1fr) 270px}}
 /* telas largas */
 .grid.top-al{align-items:start}
+.grid.hgrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:stretch}
+.grid.hgrid > .card{display:flex;flex-direction:column}
+.grid.hgrid #evo{flex:1;display:flex;flex-direction:column}
+.grid.hgrid #evo > .empty-chart{flex:1;display:flex;align-items:center;justify-content:center;height:auto;min-height:150px}
+.grid.hgrid #evo > svg, .grid.hgrid #evo > .svgchart{margin-top:auto;margin-bottom:auto}
+.grid.hgrid > .card > p.tiny:last-child{margin-top:auto!important;padding-top:6px}
 .qbar{max-width:1238px;margin-left:auto;margin-right:auto}
 .empty-chart{display:grid;place-items:center;min-height:150px;text-align:center;color:var(--text-3);font-size:13.5px;border:1px dashed var(--line-2);border-radius:10px;padding:16px}
 @media (min-width:1600px){html,body{font-size:15.5px}.tile .val{font-size:34px}.qwrap{grid-template-columns:minmax(0,960px) 340px}.qbar{max-width:1318px}}
@@ -580,6 +587,14 @@ table.cortes tr.mine td{background:color-mix(in srgb,var(--brand-100) 60%,transp
 .landing .lact .btn{padding:11px 20px;font-size:15px}
 .landing .lnote{font-size:13px;color:var(--text-3);margin:14px 0 0}
 .landing .lfoot{font-size:12px;color:var(--text-3);margin-top:48px;border-top:1px solid var(--line);padding-top:14px}
+.olist{max-height:min(46vh,340px);overflow:auto;margin:4px -4px 0;padding:0 4px}
+.oprog{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 12px;margin-bottom:6px;cursor:pointer;font:inherit;color:inherit}
+.oprog:hover{border-color:var(--accent)}
+.oprog > span:first-child{display:flex;flex-direction:column;min-width:0}
+.oprog .oc{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums;flex:none}
+.onlater{background:none;border:0;color:var(--text-2);font:inherit;font-size:13.5px;cursor:pointer;padding:12px 0 0;text-decoration:underline;text-underline-offset:3px}
+.syncState.bad{color:var(--bad);cursor:pointer}
+img.logo{border-radius:50%;flex:none;display:block}
 body.lopen{overflow:hidden}
 .landing.wait .lwrap{visibility:hidden}
 .landing .lerr{color:var(--bad);font-size:14px;margin:0 0 14px}
@@ -590,7 +605,7 @@ body.lopen{overflow:hidden}
 <body>
 <section class="landing" id="landing" hidden aria-labelledby="lt">
   <div class="lwrap">
-    <div class="lbrand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8743c"/><stop offset="1" stop-color="#9a4f22"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgL)"/><path d="M7 22 L13 14 L18 18 L25 9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Trilha Enamed</div>
+    <div class="lbrand"><img src="img/lister-128.png" width="44" height="44" alt="" class="logo">Lister</div>
     <h1 id="lt">Treine com as questões do Enamed e veja a nota que você tiraria.</h1>
     <p class="lede">O Enamed é a prova que todo estudante do último ano de Medicina faz no Brasil, e a nota também vale para disputar residência pelo Enare. Aqui estão as 300 questões já aplicadas (2025, 2026 e a reaplicação) e mais 800 do Revalida, a prova para quem se formou em Medicina fora do país.</p>
     <ul>
@@ -604,15 +619,15 @@ body.lopen{overflow:hidden}
       <button class="btn" data-land="login">Entrar</button>
     </div>
     <p class="lnote">Seu progresso fica salvo na conta e aparece no celular e no computador.</p>
-    <div class="lfoot">Criado por Niedson Emanoel · Projeto e visualizador de dados derivados de partes do ENEMASTER.</div>
+    <div class="lfoot">Homenagem a Joseph Lister (1827–1912), pioneiro da antissepsia.<br>Por Niedson Emanoel, com partes do ENEMASTER.</div>
   </div>
 </section>
 <script>(function(){var l=document.getElementById('landing');l.hidden=false;document.body.classList.add('lopen');try{if(localStorage.getItem('te-auth')==='1')l.classList.add('wait')}catch(e){}})()</script>
 <div class="app">
   <nav class="side" id="nav">
     <div class="brand">
-      <svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8743c"/><stop offset="1" stop-color="#9a4f22"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M7 22 L13 14 L18 18 L25 9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div><b>Trilha Enamed</b><small>Nota TRI oficial</small></div>
+      <img src="img/lister-64.png" width="32" height="32" alt="" class="logo">
+      <div><b>Lister</b><small>Questões do Enamed</small></div>
     </div>
     <button class="navbtn" data-go="hoje"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2.5l1.8 4.4 4.7.4-3.6 3 1.1 4.6L10 12.4l-4 2.5 1.1-4.6-3.6-3 4.7-.4z"/></svg>Hoje<span class="navtag">piloto automático</span></button>
     <button class="navbtn" data-go="calendario"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>Calendário</button>
@@ -634,10 +649,10 @@ body.lopen{overflow:hidden}
     <div id="acct" class="acctbox"></div>
     <div class="themetog" role="group" aria-label="Tema"><button data-th="light">Claro</button><button data-th="dark">Escuro</button><button data-th="auto">Auto</button></div>
     <button class="btn ghost sm cvdtog" id="cvdTog" title="Troca verde e vermelho por azul e laranja, com símbolos">👁 Modo daltônico: desligado</button>
-    <div class="credit">Criado por <b>Niedson Emanoel</b>.<br>Projeto e visualizador de dados derivados de partes do ENEMASTER.</div>
+    <div class="credit">Por <b>Niedson Emanoel</b>,<br>com partes do ENEMASTER.</div>
   </nav>
   <main><div id="view"><div class="skel" style="width:30%;height:26px"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:90%;height:120px;border-radius:12px"></div></div>
-    <footer class="footcredit">Criado por <b>Niedson Emanoel</b> · Projeto e visualizador de dados derivados de partes do ENEMASTER.</footer></main>
+    <footer class="footcredit">Por <b>Niedson Emanoel</b>, com partes do ENEMASTER.</footer></main>
 </div>
 <div class="tip" id="tip"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>

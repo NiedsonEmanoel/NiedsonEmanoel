@@ -210,16 +210,16 @@ function avg(a) { a = a.filter(x => x != null); return a.length ? a.reduce((x, y
 /* ---------------- Recomendação: frases acionadas por números ---------------- */
 function reasonsFor(t) {
   const R = [];
-  if (t.confidence < 0.35) R.push({ k: 'info', ic: '?', t: 'Poucos dados ainda', d: t.att ? `Você tem ${t.att} ${t.att === 1 ? 'resposta' : 'respostas'} neste tema. Responda mais algumas para a estimativa ficar confiável.` : 'Você ainda não respondeu questões deste tema. A estimativa usa sua nota geral até as primeiras respostas.' });
-  if (t.top10 != null && t.mastery != null && t.top10 - t.mastery >= 0.12) R.push({ k: 'bad', ic: '↑', t: 'Distância para o top 10%', d: `Os 10% melhores do Enamed acertam ${pct(t.top10)} das questões deste tema. Você está em ${pct(t.mastery)}.` });
-  if (t.mastery != null && t.mastery - t.retention >= 0.12) R.push({ k: 'warn', ic: '↓', t: 'Hora de revisar', d: `Você chegou a ${pct(t.mastery)} de domínio, mas o tempo sem revisão derrubou a retenção para ${pct(t.retention)}.` });
-  if (t.recentN >= 5 && t.recentC / t.recentN < 0.6) R.push({ k: 'bad', ic: '!', t: 'Erros seguidos', d: `Você acertou ${t.recentC} das últimas ${t.recentN} questões do tema.` });
-  if (t.mastery != null && t.mastery >= 0.3 && t.mastery <= 0.7) R.push({ k: 'acc', ic: '◎', t: 'Melhor custo-benefício', d: `Você já tem base (${pct(t.mastery)}) e ainda há muito a subir. É onde uma hora de estudo vira mais pontos.` });
-  if (t.weight >= 0.035) R.push({ k: 'acc', ic: '%', t: 'Cai muito na prova', d: `${t.items.filter(i => !i.rv).length} das ${N_EN} questões das três provas do Enamed são deste tema (${pct(t.weight, 1)}).` });
-  if (t.trapN >= 2) R.push({ k: 'warn', ic: '⚑', t: 'Pegadinha recorrente', d: `Em ${t.trapN} questões deste tema você marcou a alternativa errada mais marcada no Brasil.` });
+  if (t.confidence < 0.35) R.push({ k: 'info', ic: '?', t: 'Poucos dados ainda', d: t.att ? `${t.att} ${t.att === 1 ? 'resposta' : 'respostas'} no tema até agora.` : 'Nenhuma resposta no tema ainda.' });
+  if (t.top10 != null && t.mastery != null && t.top10 - t.mastery >= 0.12) R.push({ k: 'bad', ic: '↑', t: 'Distância para o top 10%', d: `Top 10% acerta ${pct(t.top10)}; você, ${pct(t.mastery)}.` });
+  if (t.mastery != null && t.mastery - t.retention >= 0.12) R.push({ k: 'warn', ic: '↓', t: 'Hora de revisar', d: `Domínio ${pct(t.mastery)}, retenção caiu para ${pct(t.retention)}.` });
+  if (t.recentN >= 5 && t.recentC / t.recentN < 0.6) R.push({ k: 'bad', ic: '!', t: 'Erros seguidos', d: `${t.recentC} acertos nas últimas ${t.recentN}.` });
+  if (t.mastery != null && t.mastery >= 0.3 && t.mastery <= 0.7) R.push({ k: 'acc', ic: '◎', t: 'Melhor custo-benefício', d: `Você tem base (${pct(t.mastery)}) e muito a subir.` });
+  if (t.weight >= 0.035) R.push({ k: 'acc', ic: '%', t: 'Cai muito na prova', d: `${t.items.filter(i => !i.rv).length} das ${N_EN} questões do Enamed (${pct(t.weight, 1)}).` });
+  if (t.trapN >= 2) R.push({ k: 'warn', ic: '⚑', t: 'Pegadinha recorrente', d: `${t.trapN} vezes você caiu na alternativa errada mais marcada no Brasil.` });
   const key = t.items.filter(i => isKey(i) && MODEL.st[i.id] && !MODEL.st[i.id].lastCorrect).length;
-  if (key) R.push({ k: 'bad', ic: '★', t: 'Questões essenciais erradas', d: `${key} questão(ões) deste tema que 90% ou mais do top 10% acerta estão erradas no seu histórico.` });
-  if (!R.length) R.push({ k: 'info', ic: '·', t: 'Sem alerta específico', d: 'O tema entra na fila pela pontuação de prioridade.' });
+  if (key) R.push({ k: 'bad', ic: '★', t: 'Questões essenciais erradas', d: `${key} ${key === 1 ? 'questão' : 'questões'} que quase todo o top 10% acerta.` });
+  if (!R.length) R.push({ k: 'info', ic: '·', t: 'Sem alerta específico', d: 'Entrou na fila pela prioridade.' });
   return R;
 }
 const isKey = i => i.p_top10 != null && i.p_top10 >= 0.9 && (i.p_top10 - i.p_all) >= 0.2;
@@ -447,60 +447,71 @@ VIEWS.painel = () => {
   const answered = Object.keys(m.st).length;
   V().innerHTML = `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <h1>Desempenho</h1>
-  <p class="sub">Sua nota estimada pela TRI oficial do Enamed, recalculada a cada questão que você responde.</p>
-  ${!m.nScored ? `<div class="card" style="margin-bottom:14px"><h2>Comece por aqui</h2><p class="muted small" style="margin:0 0 10px">O banco tem as 300 questões das três aplicações do Enamed (2025, 2026 e reaplicação de 2026). Comece pelo teste de nivelamento: 20 questões das 7 áreas, das mais fáceis às mais difíceis. Com ele o app já calcula sua nota e monta a primeira recomendação.</p><button class="btn primary" id="diag">Fazer teste de nivelamento (20 questões)</button> <button class="btn" id="goSim">Ou fazer um simulado completo</button></div>` : ''}
+  <p class="sub">Sua nota pela TRI oficial do Enamed, recalculada a cada questão.</p>
+  ${!m.nScored ? `<div class="card" style="margin-bottom:14px"><h2>Comece por aqui</h2><p class="muted small" style="margin:0 0 10px">Comece pelo nivelamento: 20 questões das 7 áreas. Com ele o app calcula sua nota e a primeira recomendação.</p><button class="btn primary" id="diag">Fazer teste de nivelamento (20 questões)</button> <button class="btn" id="goSim">Ou fazer um simulado completo</button></div>` : ''}
   <div class="grid g4">
     <div class="card tile"><div class="lab">Sua nota hoje</div><div class="val">${m.nScored ? `<span data-count="${n}" data-dec="1" data-key="nota" data-from="0">${fmt(n)}</span>` : '—'}<small>/100</small></div><div class="foot">${m.nScored ? `faixa provável ${fmt(lo)} a ${fmt(hi)}` : 'responda questões para calcular'}</div></div>
     <div class="card tile"><div class="lab">Percentil (${ED_SHORT[ref]})</div><div class="val">${m.nScored ? `<span data-count="${Math.round(percentileOfNota(n, ref))}" data-key="pctl" data-from="0">${fmt(percentileOfNota(n, ref), 0)}</span>` : '—'}<small>º</small></div><div class="foot">top 10% começa em ${fmt(topNt)} pontos</div></div>
-    <div class="card tile"><div class="lab">Chance de passar de 60</div><div class="val">${m.nScored ? `<span data-count="${Math.round(pProf * 100)}" data-suf="%" data-key="pprof" data-from="0">${pct(pProf)}</span>` : '—'}</div><div class="foot">chance de top 10%: ${m.nScored ? pct(pTop) : '—'}</div></div>
+    <div class="card tile"><div class="lab">Chance de ser proficiente</div><div class="val">${m.nScored ? `<span data-count="${Math.round(pProf * 100)}" data-suf="%" data-key="pprof" data-from="0">${pct(pProf)}</span>` : '—'}</div><div class="foot">chance de top 10%: ${m.nScored ? pct(pTop) : '—'}</div></div>
     <div class="card tile"><div class="lab">Meta ${fmt(goal, 0)} pontos</div><div class="val">${m.nScored ? `<span data-count="${Math.round(pGoal * 100)}" data-suf="%" data-key="pgoal" data-from="0">${pct(pGoal)}</span>` : '—'}</div><div class="foot">conteúdo já avaliado: ${pct(cover)}</div></div>
   </div>
   <div class="grid g2 top-al" style="margin-top:14px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)">
-    <div class="card"><div class="row"><h2 style="margin:0">Sua evolução</h2><span class="spacer"></span><span class="legend"><span><i style="background:var(--s1)"></i>Sua nota (faixa provável)</span></span></div>
-      <div id="evo" style="margin-top:8px"></div>
-      <p class="tiny faint" style="margin:6px 0 0">Cada ponto é sua nota depois de uma questão nova. ${S.meta.countRetries ? 'Quando você refaz uma questão, a resposta nova substitui a anterior.' : 'Só a primeira tentativa de cada questão conta para a nota, como numa prova. Refazer melhora domínio e retenção.'}</p></div>
-    <div class="card"><div class="row" style="margin-bottom:4px"><h2 style="margin:0">Seu próximo passo</h2><span class="spacer"></span><span class="pulse">Recalculado agora</span></div>
-      ${best ? `<div class="row" style="align-items:baseline"><div style="font-size:18px;font-weight:650">${esc(best.name)}</div><span class="spacer"></span><span class="chip acc">prioridade ${fmt(best.gain * 100, 0)}</span></div>
-      <div class="small muted" style="margin:2px 0 10px">${best.avail} questões disponíveis · domínio ${pct(best.mastery)} · retenção ${pct(best.retention)} · top 10% ${pct(best.top10)}</div>
-      <div>${reasonsFor(best).slice(0, 3).map(r => reasonHTML(r)).join('')}</div>
-      <div class="row" style="margin-top:10px"><button class="btn primary shine" data-tema="${best.code}">Estudar este tema</button><button class="btn ghost" id="toPlan">Montar sessão por tempo</button></div>`
-      : `<div class="empty">Responda algumas questões para receber a primeira recomendação. O teste de nivelamento é o caminho mais rápido.</div>`}
-    </div>
+    ${evoCard()}
+    ${nextCard(best)}
   </div>
   <div class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">Você, o top 10% e a média nacional, por área</h2><span class="spacer"></span>
     <span class="legend"><span><i style="background:var(--s1)"></i>Você</span><span><i style="background:var(--s2)"></i>Top 10%</span><span><i style="background:var(--s3)"></i>Média nacional</span></span></div>
-    <p class="tiny faint" style="margin:4px 0 8px">Percentual de acerto nas questões de cada área. O seu é projetado pela TRI com base nas suas respostas; com poucas respostas na área, fica perto da sua nota geral.</p>
+    <p class="tiny faint" style="margin:4px 0 8px">Acerto por área. O seu vem da TRI; com poucas respostas, fica perto da sua nota geral.</p>
     <div id="areaBars"></div></div>
   <div class="grid g3" style="margin-top:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr)">
-    <div class="card"><h2>Sua segurança</h2><p class="tiny faint" style="margin:-4px 0 8px">Quanto você acerta quando marca certeza, dúvida ou chute.</p><div id="calib"></div></div>
-    <div class="card"><h2>Precisa de revisão</h2><p class="tiny faint" style="margin:-4px 0 8px">Temas que você dominava e começou a esquecer.</p><div id="leak"></div></div>
+    <div class="card"><h2>Sua segurança</h2><p class="tiny faint" style="margin:-4px 0 8px">Seu acerto com certeza, dúvida e chute.</p><div id="calib"></div></div>
+    <div class="card"><h2>Precisa de revisão</h2><p class="tiny faint" style="margin:-4px 0 8px">Temas que você está esquecendo.</p><div id="leak"></div></div>
     <div class="card"><h2>Questões essenciais que você errou</h2><div id="keymiss"></div></div>
   </div>`;
   if ($('#diag')) $('#diag').onclick = () => startDiagnostic();
   if ($('#goSim')) $('#goSim').onclick = () => go('simulado');
-  if ($('#toPlan')) $('#toPlan').onclick = () => go('estudar');
   V().querySelectorAll('[data-tema]').forEach(b => b.onclick = () => studyTema(b.dataset.tema));
-  const pts = m.hist.map((h, i) => ({ x: i + 1, y: nota(h.th), lo: nota(h.th - 1.96 * h.se), hi: nota(h.th + 1.96 * h.se), h }));
-  lineChart($('#evo'), pts, {
-    refs: [{ y: 60, label: 'proficiente', c: 'var(--text-3)' }, { y: topNt, label: 'top 10%', c: 'var(--s2)' }],
-    xlab0: '1ª questão', xlab1: `${pts.length}ª`, empty: 'O gráfico aparece depois das primeiras questões.',
-    tip: p => `<b>${fmt(p.y)}</b> pontos<br>depois de ${p.x} questão(ões)<br><span class="faint">${esc(p.h.id)} · ${p.h.correct ? 'acertou' : 'errou'}</span>`
-  });
+  drawEvo();
   groupedBars($('#areaBars'), Object.values(m.areas).map(a => ({ label: a.name, values: [m.nScored ? a.you : null, a.top10, a.all], extra: `${a.n} de ${a.nItems} questões da área feitas` })),
     [{ n: 'Você', c: 'var(--s1)' }, { n: 'Top 10%', c: 'var(--s2)' }, { n: 'Média nacional', c: 'var(--s3)' }]);
   const leak = Object.values(m.temas).filter(t => t.mastery != null && t.seen && t.mastery - t.retention >= 0.1 && t.mastery >= 0.5).sort((a, b) => (b.mastery - b.retention) - (a.mastery - a.retention)).slice(0, 6);
-  $('#leak').innerHTML = leak.length ? leak.map(t => `<div class="list-item" data-tema="${t.code}"><span class="t">${esc(t.name)}</span><span class="chip">domínio ${pct(t.mastery)}</span><span class="chip warn">retenção ${pct(t.retention)}</span></div>`).join('') : `<div class="empty">Nenhum tema pede revisão agora. O aviso aparece quando a retenção cai 10 pontos ou mais.</div>`;
+  $('#leak').innerHTML = leak.length ? leak.map(t => `<div class="list-item" data-tema="${t.code}"><span class="t">${esc(t.name)}</span><span class="chip">domínio ${pct(t.mastery)}</span><span class="chip warn">retenção ${pct(t.retention)}</span></div>`).join('') : `<div class="empty">Nada para revisar agora.</div>`;
   const km = ITEMS.filter(i => isKey(i) && m.st[i.id] && !m.st[i.id].lastCorrect).slice(0, 8);
-  $('#keymiss').innerHTML = km.length ? km.map(i => itemRow(i)).join('') : `<div class="empty">${answered ? 'Nenhuma no momento.' : 'Aparecem aqui as questões que 90% ou mais do top 10% acerta e que você errou.'} O banco tem ${ITEMS.filter(isKey).length} questões essenciais.</div>`;
+  $('#keymiss').innerHTML = km.length ? km.map(i => itemRow(i)).join('') : `<div class="empty">${answered ? 'Nenhuma agora.' : 'Questões que quase todo o top 10% acerta e você errou.'}</div>`;
   V().querySelectorAll('.list-item[data-tema]').forEach(b => b.onclick = () => studyTema(b.dataset.tema));
   bindItemRows(km.map(i => i.id));
   const cal = Object.keys(CONF).map(k => { const ev = S.events.filter(e => (e.conf || 'certeza') === k && e.mode === 'pratica'); return { k, n: ev.length, ok: ev.filter(e => e.correct).length }; });
   const cc = cal[0];
   $('#calib').innerHTML = cal.some(c => c.n) ? cal.map(c => `<div class="kv"><span>${CONF[c.k]}</span><span>${c.n ? `${pct(c.ok / c.n)} <span class="faint" style="font-weight:400">de ${c.n}</span>` : '—'}</span></div>`).join('') +
-    (cc.n >= 10 && cc.ok / cc.n < 0.8 ? `<div class="notice" style="margin-top:8px">Com certeza você acerta ${pct(cc.ok / cc.n)}. Abaixo de 80%, a certeza está alta demais: vale usar mais a opção dúvida.</div>` : '') +
-    (cal[2].n >= 5 && cal[2].ok / cal[2].n > 0.4 ? `<div class="notice info" style="margin-top:8px">Seus chutes acertam ${pct(cal[2].ok / cal[2].n)}, acima dos 25% do acaso: você sabe mais do que acha.</div>` : '')
-    : `<div class="empty">Ao responder, escolha entre certeza, dúvida e chute. Aqui aparece quanto você acerta em cada caso.</div>`;
+    (cc.n >= 10 && cc.ok / cc.n < 0.8 ? `<div class="notice" style="margin-top:8px">Com certeza, você acerta ${pct(cc.ok / cc.n)}. Marque mais dúvida.</div>` : '') +
+    (cal[2].n >= 5 && cal[2].ok / cal[2].n > 0.4 ? `<div class="notice info" style="margin-top:8px">Seus chutes acertam ${pct(cal[2].ok / cal[2].n)} (o acaso dá 25%).</div>` : '')
+    : `<div class="empty">Marque certeza, dúvida ou chute ao responder.</div>`;
 };
+/* cartões reaproveitados em Hoje e em Desempenho */
+function evoCard() {
+  return `<div class="card"><div class="row"><h2 style="margin:0">Sua evolução</h2><span class="spacer"></span><span class="legend"><span><i style="background:var(--s1)"></i>Sua nota (faixa provável)</span></span></div>
+      <div id="evo" style="margin-top:8px"></div>
+      <p class="tiny faint" style="margin:6px 0 0">Nota após cada questão nova. ${S.meta.countRetries ? 'Ao refazer, a resposta nova substitui a anterior.' : 'Só a primeira tentativa conta, como na prova.'}</p></div>`;
+}
+function nextCard(best) {
+  return `<div class="card"><div class="row" style="margin-bottom:4px"><h2 style="margin:0">Seu próximo passo</h2><span class="spacer"></span><span class="pulse">Recalculado agora</span></div>
+      ${best ? `<div class="row" style="align-items:baseline"><div style="font-size:18px;font-weight:650">${esc(best.name)}</div><span class="spacer"></span><span class="chip acc">prioridade ${fmt(best.gain * 100, 0)}</span></div>
+      <div class="small muted" style="margin:2px 0 10px">${best.avail} questões disponíveis · domínio ${pct(best.mastery)} · retenção ${pct(best.retention)} · top 10% ${pct(best.top10)}</div>
+      <div>${reasonsFor(best).slice(0, 3).map(r => reasonHTML(r)).join('')}</div>
+      <div class="row" style="margin-top:10px"><button class="btn primary shine" data-tema="${best.code}">Estudar este tema</button><button class="btn ghost" data-go-estudar>Montar sessão por tempo</button></div>`
+      : `<div class="empty">Responda algumas questões para receber a primeira recomendação.</div>`}
+    </div>`;
+}
+function drawEvo() {
+  const m = MODEL, topNt = NT_TOP10(S.meta.ref || 'e26'), el = $('#evo'); if (!el) return;
+  const pts = m.hist.map((h, i) => ({ x: i + 1, y: nota(h.th), lo: nota(h.th - 1.96 * h.se), hi: nota(h.th + 1.96 * h.se), h }));
+  lineChart(el, pts, {
+    refs: [{ y: 60, label: 'proficiente', c: 'var(--text-3)' }, { y: topNt, label: 'top 10%', c: 'var(--s2)' }],
+    xlab0: '1ª questão', xlab1: `${pts.length}ª`, empty: 'O gráfico aparece depois das primeiras questões.',
+    tip: p => `<b>${fmt(p.y)}</b> pontos<br>depois de ${p.x} ${p.x === 1 ? 'questão' : 'questões'}<br><span class="faint">${esc(p.h.id)} · ${p.h.correct ? 'acertou' : 'errou'}</span>`
+  });
+  V().querySelectorAll('[data-go-estudar]').forEach(b => b.onclick = () => go('estudar'));
+}
 function reasonHTML(r) {
   const col = { bad: ['var(--bad-soft)', 'var(--bad)'], warn: ['var(--warn-soft)', 'var(--warn)'], acc: ['var(--accent-soft)', 'var(--accent-ink)'], info: ['var(--surface-2)', 'var(--text-2)'] }[r.k];
   return `<div class="reason"><div class="ic" style="background:${col[0]};color:${col[1]}">${r.ic}</div><div><div style="font-weight:600;font-size:13.5px">${r.t}</div><div class="small muted">${r.d}</div></div></div>`;
@@ -1035,8 +1046,8 @@ VIEWS.metodo = () => {
   <li><b>Prioridade</b>: 35% distância para o top 10% + 25% tempo sem revisão + 25% peso do tema nas provas + 15% potencial de evolução (maior perto de 55% de domínio). Cada motivo exibido só aparece quando a condição numérica dele é verdadeira.</li>
   <li><b>Próxima questão</b>: primeiro as revisões que o FSRS já venceu (erradas antes das certas); revisões ainda não vencidas esperam. Depois, questões novas pesando quatro coisas: a prioridade do tema, temas ainda pouco medidos (para achar pontos fracos), dificuldade perto de θ + 0,4 (onde cada acerto sobe mais a nota) e preferência pelas que o top 10% acerta. Revisões ocupam no máximo 35% de cada sessão, e a mesma questão só volta depois de pelo menos 2 dias, para não virar decoreba do gabarito. Uma sessão não põe mais de 25% das questões novas no mesmo tema.</li>
   <li><b>Bayes</b>: a nota geral e o domínio de cada tema são médias a posteriori (EAP). O domínio do tema usa como ponto de partida a sua nota geral e se afasta dela conforme você responde ao tema. É o mesmo papel do Bayesian Knowledge Tracing, só que aproveitando a dificuldade oficial de cada questão, coisa que o BKT ignora.</li>
-  <li><b>Sua nota hoje</b>: nota do θ atual, com faixa provável de 95% pelo erro-padrão. As chances de passar de 60, da sua meta e do corte do top 10% vêm da distribuição normal do θ.</li></ul></div>
-  <div class="card" style="margin-top:14px"><h2>Autoria</h2><p>Trilha Enamed foi criado por <b>Niedson Emanoel</b>. Este projeto e o visualizador de dados vêm de partes do <b>ENEMASTER</b>.</p></div>
+  <li><b>Sua nota hoje</b>: nota do θ atual, com faixa provável de 95% pelo erro-padrão. As chances de ser proficiente (60 ou mais), de bater a meta e de chegar ao top 10% vêm da distribuição normal do θ.</li></ul></div>
+  <div class="card" style="margin-top:14px"><h2>Autoria</h2><p>Por <b>Niedson Emanoel</b>, com partes do <b>ENEMASTER</b>. O nome homenageia Joseph Lister (1827–1912), pioneiro da antissepsia.</p></div>
   <div class="card" style="margin-top:14px"><h2>Piloto automático e nota de corte</h2><p class="small">A tela Hoje monta as questões do dia com o mesmo motor do resto do app: revisões que o FSRS agendou para hoje (até 35% da sessão) e questões novas escolhidas pelo ganho esperado de nota. As do Enamed vêm primeiro; as do Revalida entram quando as novas do Enamed acabam. A nota de corte vem do resultado final das três oportunidades de escolha do Enare 2025/2026: é a nota final do último aprovado em cada programa e modalidade, dividida por 10 para ficar na escala do Enamed (e por 1,1 a mais se você marcar que tem bônus). A coluna de lista de espera mostra a nota do 1º, 3º, 5º e 10º da reserva. A chance de passar usa sua nota estimada e o erro-padrão dela.</p></div>
   <div class="card" style="margin-top:14px"><h2>Correção comentada</h2><p class="small">Todas as 300 questões têm um comentário que aparece depois que você confirma a resposta (e também na revisão do simulado). Ele parte do gabarito definitivo do INEP e da alternativa errada que mais candidatos marcaram: diz qual é a pista do caso, por que o gabarito está certo e onde está a armadilha. Nas questões anuladas, o texto explica o conteúdo sem apontar resposta. Nas excluídas por desajuste, segue o gabarito oficial e conta por que a questão dividiu os candidatos. As condutas resumem protocolos nacionais em vigor quando o texto foi escrito; antes de usar na prática, confira a versão atual da diretriz.</p></div>
   <div class="card" style="margin-top:14px"><h2>Fontes</h2><ul class="small"><li>Microdados Enamed 2025 e 2026 (INEP), arquivos de participantes e de parâmetros dos itens.</li><li>Cadernos de prova e gabaritos definitivos publicados pelo INEP (2025 caderno 1; 2026 caderno 1 e reaplicação).</li><li>Nota Técnica nº 42/2025/CEI/CGGI/DAES-INEP — metodologia de cálculo das notas do Enamed.</li></ul></div></div>`;
@@ -1063,7 +1074,7 @@ VIEWS.config = () => {
   
   $('#exp').onclick = () => {
     const blob = new Blob([JSON.stringify({ app: 'enamed-tri', v: 1, exportedAt: new Date().toISOString(), events: S.events, marks: Object.values(S.marks), sims: S.sims, meta: S.meta }, null, 1)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `trilha-enamed-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); toast('Backup baixado');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `lister-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); toast('Backup baixado');
   };
   $('#imp').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
